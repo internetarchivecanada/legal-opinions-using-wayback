@@ -100,11 +100,9 @@ then open http://localhost:8000/.
 
 ## Published from
 
-Published with GitHub Pages from the `main` branch, root folder, at
-[`internetarchivecanada/legal-opinions-using-wayback`](https://github.com/internetarchivecanada/legal-opinions-using-wayback),
-whose Pages site is the canonical, linked-to URL above. This repository,
-`Robin-IA/legal-opinions-using-wayback`, is Robin-IA's own copy of the same
-published files.
+This repository,
+`Robin-IA/legal-opinions-using-wayback`, is Robin-IA's own copy of the 
+published files which are hosted at Wayback Labs. 
 
 ## Development
 
