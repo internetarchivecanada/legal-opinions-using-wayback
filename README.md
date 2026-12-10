@@ -45,7 +45,7 @@ split by party or court (`data/filings_by_year.json`). It's a separate
 dataset, so the opinion filters don't apply to it.
 
 ## Federal court filings (RECAP)
-
+Formerly:
 ### → **[Filings explorer](https://internetarchivecanada.github.io/legal-opinions-using-wayback/filings.html)**
 
 `filings.html` reads `data/filings.json`: 3,349 dockets, each holding the
