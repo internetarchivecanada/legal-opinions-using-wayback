@@ -90,7 +90,8 @@ article.flash { outline: 2px solid var(--accent); outline-offset: 2px; }
 #claims .bar, #levels .bar { display: none; }  /* Case type and Court: counts only, no background bars */
 #filings { margin: 0 0 24px; }
 #filings .note { color: var(--muted); margin: 0 0 6px; }
-#filings-chart { display: flex; align-items: flex-end; gap: 3px; height: 90px; border-bottom: 1px solid var(--line); }
+#filings-chart { display: flex; align-items: flex-end; gap: 3px; height: 90px;
+  border-bottom: 1px solid var(--line); overflow-x: auto; }
 #filings-chart .col { flex: 1 0 10px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
 #filings-chart span { display: block; }
 .party { background: var(--bar); }
@@ -102,12 +103,14 @@ h2.year { font: normal 1.4rem var(--type); margin: 28px 0 8px; border-bottom: 3p
 </style>
 </head>
 <body>
+<a class="skip-link" href="#content">Skip to content</a>
 <main>
   <nav class="tabs ui" aria-label="Explorer">
     <a href="./" aria-current="page">Opinions</a>
     <a href="filings.html">Filings</a>
+    <a href="#about">About</a>
   </nav>
-  <header class="masthead">
+  <header class="masthead" id="content">
     <figure class="frame">
       <div class="frame-face">
         <img src="img/ginsburg.jpg" width="250" height="312" loading="lazy"
@@ -171,11 +174,25 @@ h2.year { font: normal 1.4rem var(--type); margin: 28px 0 8px; border-bottom: 3p
   <div id="status" class="ui" aria-live="polite"></div>
   <div id="list"></div>
 
-  <footer class="ui" id="about"></footer>
+  <footer class="ui">
+    <h2 class="sr-only">About</h2>
+    <p id="about"></p>
+    <p class="credit">From <a href="https://www.courtlistener.com/">CourtListener</a>'s case law
+      search and <a href="https://www.courtlistener.com/recap/">RECAP</a> archive, projects of the
+      <a href="https://free.law/">Free Law Project</a>. Many federal court filings are also held
+      at the Internet Archive's
+      <a href="https://archive.org/details/usfederalcourts">RECAP US Federal Court Documents</a>
+      collection, <a href="https://archive.org/"><img class="ia-logo" src="img/internet-archive.png" alt="Internet Archive" width="20" height="20"></a>.</p>
+    <p class="disclaimer">An experiment from the Internet Archive; not an official publication of
+      the federal courts, CourtListener, or the Free Law Project.</p>
+    <p class="meta">Feedback? Email
+      <a href="mailto:info@archive.org?subject=Opinions%20Citing%20Wayback">info@archive.org</a>.
+      See also: <a href="https://wayback-labs.sf.archive.org/">Wayback Labs — More Experiments</a>.</p>
+    <p class="updated">Last updated <time datetime="2026-12-10T18:28-05:00">December 10, 2026, 6:28 PM EST</time></p>
+  </footer>
   <p class="ui a11y">Accessibility: the explorer has no single-character keyboard shortcuts, so it
     supports <a href="https://www.w3.org/WAI/WCAG21/Understanding/character-key-shortcuts.html">WCAG 2.1
-    success criterion 2.1.4, Character Key Shortcuts</a>.
-    <a href="https://github.com/internetarchivecanada/legal-opinions-using-wayback#accessibility">What was checked</a>.</p>
+    success criterion 2.1.4, Character Key Shortcuts</a>.</p>
 </main>
 <svg class="pen" viewBox="0 0 40 360" aria-hidden="true">
   <defs>

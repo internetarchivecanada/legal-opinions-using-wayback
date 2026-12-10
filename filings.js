@@ -30,6 +30,14 @@ function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
+// A link built from data (a URL field, not one of our own fixed-prefix
+// strings) is only ever http(s); anything else (a "javascript:" URI, for
+// example) is dropped rather than escaped, since HTML-escaping alone does
+// not neutralize a dangerous scheme in an href.
+function safeHref(u) {
+  return /^https?:\/\//i.test(u || "") ? esc(u) : "#";
+}
+
 const year = (f) => (f.date || "").slice(0, 4);
 
 // Everything the search box looks through, built once per docket: the docket's
@@ -205,7 +213,7 @@ function card(d, fs) {
 // about this case before it was added.
 function wikipedia(links) {
   if (!links.length) return "";
-  const items = links.map((c) => `<li><a href="${esc(c.url)}">${esc(c.title)}</a></li>`).join("");
+  const items = links.map((c) => `<li><a href="${safeHref(c.url)}">${esc(c.title)}</a></li>`).join("");
   return `<div class="press ui"><h4>Wikipedia</h4><ul>${items}</ul></div>`;
 }
 
@@ -261,8 +269,11 @@ async function main() {
 
   const filings = dockets.reduce((n, d) => n + d.filings.length, 0);
   const byCourt = dockets.reduce((n, d) => n + d.filings.filter((f) => f.by === "court").length, 0);
+  const years = dockets.flatMap((d) => d.filings.map((f) => +f.date?.slice(0, 4))).filter((y) => y);
+  const yearRange = years.length ? `${Math.min(...years)}–${Math.max(...years)}` : "";
   $("about").innerHTML =
-    `${filings.toLocaleString()} filings on ${dockets.length.toLocaleString()} federal dockets, ` +
+    `${filings.toLocaleString()} filings on ${dockets.length.toLocaleString()} federal dockets, filed ` +
+    `${esc(yearRange)}, ` +
     `${byCourt} of them written by the court, from the <i>Wayback Machine in U.S. Courts</i> workbook ` +
     `(as of 2026-09-18), which searched CourtListener's RECAP index for the exact phrase ` +
     `“Wayback Machine”. Matters where the Internet Archive is itself a party are left out. ` +
@@ -270,11 +281,11 @@ async function main() {
     `largely absent, and a filing that cites an archived page another way is missed. Case type is the ` +
     `workbook's rules-based label. These filings show the archive in evidentiary use; they do not show ` +
     `that any capture was admitted, authenticated or judicially noticed. ` +
+    `Written in HTML and JavaScript, with no server. ` +
     (ia.filings_held ? `Documents link to archive.org's <a href="${IA}/details/usfederalcourts">RECAP collection</a>, ` +
       `part of Democracy's Library, wherever it holds them: ${ia.filings_held.toLocaleString()} of the ` +
       `${ia.filings_checked.toLocaleString()} filings and ${ia.dockets_held.toLocaleString()} of the ` +
-      `${ia.dockets_checked.toLocaleString()} dockets as of ${esc(ia.built)}; the rest link to CourtListener. ` : "") +
-    `<a href="https://github.com/internetarchivecanada/legal-opinions-using-wayback">Source and method</a>.`;
+      `${ia.dockets_checked.toLocaleString()} dockets as of ${esc(ia.built)}; the rest link to CourtListener. ` : "");
 
   readURL();
   let t;

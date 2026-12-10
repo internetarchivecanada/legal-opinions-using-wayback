@@ -20,6 +20,14 @@ function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
+// A link built from data (a URL field, not one of our own fixed-prefix
+// strings) is only ever http(s); anything else (a "javascript:" URI, for
+// example) is dropped rather than escaped, since HTML-escaping alone does
+// not neutralize a dangerous scheme in an href.
+function safeHref(u) {
+  return /^https?:\/\//i.test(u || "") ? esc(u) : "#";
+}
+
 // CourtListener snippets arrive as HTML with <mark> highlights. Escape all of
 // it, then put back only the highlight tags.
 function snippet(s) {
@@ -119,8 +127,6 @@ function placeButton(p, n, max) {
   // the rest. Each step's text colour is set in the CSS and checked for 4.5:1.
   b.classList.add("s" + (n ? Math.max(1, Math.ceil(5 * Math.sqrt(n / max))) : 0));
   if (state.place === p) b.classList.add("on");
-  b.title = `${placeName(p)}: ${n} opinion${n === 1 ? "" : "s"}`;
-  b.setAttribute("aria-label", b.title);
   b.setAttribute("aria-pressed", state.place === p);
   b.onclick = () => { state.place = state.place === p ? "" : p; render(); };
   return b;
@@ -135,15 +141,24 @@ function drawMap() {
   const map = $("map");
   map.innerHTML = "";
   for (const [p, [col, row]] of Object.entries(TILES)) {
-    const b = placeButton(p, counts[p] || 0, max);
+    const n = counts[p] || 0;
+    const b = placeButton(p, n, max);
     b.style.gridColumn = col + 1;
     b.style.gridRow = row + 1;
-    b.innerHTML = `<span>${p}</span><span class="n">${counts[p] || ""}</span>`;
+    // A space between the spans keeps the visible text ("AK 3") a literal
+    // prefix of the accessible name below, so the two never diverge
+    // (WCAG 2.5.3: the visible text must be part of the accessible name).
+    b.innerHTML = `<span>${p}</span> <span class="n">${n || ""}</span>`;
+    b.title = `${b.textContent.trim()}, ${placeName(p)}: ${n} opinion${n === 1 ? "" : "s"}`;
+    b.setAttribute("aria-label", b.title);
     map.appendChild(b);
   }
   // Shaded only when picked: its count is on another scale from the states.
   const nat = placeButton(NATIONWIDE, 0, max);
-  nat.innerHTML = `<strong>${counts[NATIONWIDE] || 0}</strong> from ${placeName(NATIONWIDE).toLowerCase()}, with no single state`;
+  const natCount = counts[NATIONWIDE] || 0;
+  nat.innerHTML = `<strong>${natCount}</strong> from ${placeName(NATIONWIDE).toLowerCase()}, with no single state`;
+  nat.title = nat.textContent.trim();
+  nat.setAttribute("aria-label", nat.title);
   $("nationwide").replaceChildren(nat);
   if (focused) document.querySelector(`[data-place="${CSS.escape(focused)}"]`)?.focus();
 }
@@ -272,7 +287,7 @@ function via(o, href) {
 
 function card(o) {
   const cites = o.citations.length ? " · " + esc(o.citations.join(", ")) : "";
-  const pdf = o.pdfs.length ? ` · <a href="${esc(o.pdfs[0])}">court PDF</a>` : "";
+  const pdf = o.pdfs.length ? ` · <a href="${safeHref(o.pdfs[0])}">court PDF</a>` : "";
   const tags = o.phrases.map((p) => `<span class="tag">${esc(p)}</span>`).join("");
   const snips = o.snippets.slice(0, 2).map((s) => `<p class="snip">…${snippet(s)}…</p>`).join("");
   const wb = o.wayback;
@@ -295,7 +310,7 @@ function press(o) {
   const links = o.coverage || [];
   const news = links.filter((c) => c.type !== "wikipedia");
   const wiki = links.filter((c) => c.type === "wikipedia");
-  const items = news.map((c) => `<li><a href="${esc(c.url)}">${esc(c.title)}</a>` +
+  const items = news.map((c) => `<li><a href="${safeHref(c.url)}">${esc(c.title)}</a>` +
     `<span class="pub"> · ${esc(c.publication)}${c.date ? ", " + esc(c.date.slice(0, 4)) : ""}</span>` +
     (c.discusses_wayback ? ` <span class="tag">discusses Wayback</span>` : "") + `</li>`).join("");
   return (news.length ? `<div class="press ui"><h4>In the press</h4><ul>${items}</ul></div>` : "") +
@@ -304,7 +319,7 @@ function press(o) {
 
 function wikipedia(links) {
   if (!links.length) return "";
-  const items = links.map((c) => `<li><a href="${esc(c.url)}">${esc(c.title)}</a></li>`).join("");
+  const items = links.map((c) => `<li><a href="${safeHref(c.url)}">${esc(c.title)}</a></li>`).join("");
   return `<div class="press ui"><h4>Wikipedia</h4><ul>${items}</ul></div>`;
 }
 
@@ -361,10 +376,14 @@ async function main() {
   fillSelect("court", Object.entries(courts).sort((a, b) => a[1].name.localeCompare(b[1].name))
     .map(([id, c]) => [id, `${c.name} (${c.n})`]));
   fillSelect("phrase", [...new Set(opinions.flatMap((o) => o.phrases))].map((p) => [p, `"${p}"`]));
-  $("about").innerHTML = `Harvested ${esc(meta.started.slice(0, 10))} from ${esc(meta.source)}, by exact phrase: ` +
+  const years = opinions.map((o) => +o.date.slice(0, 4)).filter((y) => y);
+  const yearRange = years.length ? `${Math.min(...years)}–${Math.max(...years)}` : "";
+  $("about").innerHTML = `${opinions.length.toLocaleString()} opinions decided ${esc(yearRange)}, ` +
+    `filterable by year, court, case type and matched phrase. Harvested ${esc(meta.started.slice(0, 10))} ` +
+    `from ${esc(meta.source)}, by exact phrase: ` +
     meta.searches.filter((s) => s.received !== null).map((s) => esc(s.query)).join(", ") +
     `. A floor, not a census: opinions that cite an archived page without one of these phrases are missed. ` +
-    `<a href="https://github.com/internetarchivecanada/legal-opinions-using-wayback">Source and method</a>. ` +
+    `Written in HTML and JavaScript, with no server. ` +
     `Portrait of Justice Ginsburg: Steve Petteway, Collection of the Supreme Court of the United States, ` +
     `<a href="https://commons.wikimedia.org/wiki/File:Ruth_Bader_Ginsburg_2016_portrait.jpg">public domain</a>.`;
 
