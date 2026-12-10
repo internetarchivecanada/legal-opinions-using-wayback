@@ -3,8 +3,6 @@
 Court opinions and federal court filings that cite the Wayback Machine, on a
 timeline.
 
-### → **[Explorer](https://internetarchivecanada.github.io/legal-opinions-using-wayback/)**: [Opinions](https://internetarchivecanada.github.io/legal-opinions-using-wayback/) · [Filings](https://internetarchivecanada.github.io/legal-opinions-using-wayback/filings.html)
-
 This repository holds only what the published site needs to run: the two
 pages, their scripts and stylesheet, the one image, and the built data files.
 It is generated output, not edited by hand — see **Development**, below.
